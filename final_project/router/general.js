@@ -36,6 +36,25 @@ const getBookByIsbnAsync = (isbn) => {
     }
   });
 };
+// Helper using Promise for author lookup (Task 12)
+const getBooksByAuthorAsync = (author) => {
+  return new Promise((resolve, reject) => {
+    const keys = Object.keys(books);
+    const matchingBooks = [];
+
+    for (const key of keys) {
+      if (books[key].author === author) {
+        matchingBooks.push(books[key]);
+      }
+    }
+
+    if (matchingBooks.length > 0) {
+      resolve(matchingBooks);
+    } else {
+      reject(new Error('No books found for this author'));
+    }
+  });
+};
 // Helper using Promise for book list (Task 10)
 const fetchBooksAsync = () => {
   return new Promise((resolve, reject) => {
@@ -66,22 +85,15 @@ public_users.get('/isbn/:isbn', async function (req, res) {
     return res.status(404).json({ message: error.message });
   }
 });
-// Get book details based on author
-public_users.get('/author/:author', function (req, res) {
+// Get book details based on author (Task 12: async/await)
+public_users.get('/author/:author', async function (req, res) {
   const author = req.params.author;
-  const keys = Object.keys(books);
-  const matchingBooks = [];
-
-  for (const key of keys) {
-    if (books[key].author === author) {
-      matchingBooks.push(books[key]);
-    }
-  }
-
-  if (matchingBooks.length > 0) {
+  try {
+    const matchingBooks = await getBooksByAuthorAsync(author);
     return res.status(200).json(matchingBooks);
+  } catch (error) {
+    return res.status(404).json({ message: error.message });
   }
-  return res.status(404).json({ message: 'No books found for this author' });
 });
 
 // Get all books based on title
