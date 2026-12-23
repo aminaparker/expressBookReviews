@@ -25,17 +25,27 @@ public_users.post("/register", (req, res) => {
   return res.status(201).json({ message: "User successfully registered. Now you can login" });
 });
 
-// Helper using Promise / Axios-compatible async flow (без зацикливания на самого себя)
-const fetchBooksAsync = async () => {
+// Helper using Promise for ISBN lookup (Task 11)
+const getBookByIsbnAsync = (isbn) => {
+  return new Promise((resolve, reject) => {
+    const book = books[isbn];
+    if (book) {
+      resolve(book);
+    } else {
+      reject(new Error('Book not found'));
+    }
+  });
+};
+// Helper using Promise for book list (Task 10)
+const fetchBooksAsync = () => {
   return new Promise((resolve, reject) => {
     if (books) {
       resolve(books);
     } else {
-      reject(new Error("Books list is unavailable"));
+      reject(new Error('Books list is unavailable'));
     }
   });
 };
-
 // Get the book list available in the shop (Task 10: async/await)
 public_users.get('/', async function (req, res) {
   try {
@@ -46,17 +56,16 @@ public_users.get('/', async function (req, res) {
   }
 });
 
-// Get book details based on ISBN
-public_users.get('/isbn/:isbn', function (req, res) {
+// Get book details based on ISBN (Task 11: async/await)
+public_users.get('/isbn/:isbn', async function (req, res) {
   const isbn = req.params.isbn;
-  const book = books[isbn];
-
-  if (book) {
+  try {
+    const book = await getBookByIsbnAsync(isbn);
     return res.status(200).json(book);
+  } catch (error) {
+    return res.status(404).json({ message: error.message });
   }
-  return res.status(404).json({ message: 'Book not found' });
 });
-  
 // Get book details based on author
 public_users.get('/author/:author', function (req, res) {
   const author = req.params.author;
