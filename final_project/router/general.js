@@ -1,4 +1,5 @@
 const express = require('express');
+const axios = require('axios');
 let books = require("./booksdb.js");
 let isValid = require("./auth_users.js").isValid;
 let users = require("./auth_users.js").users;
@@ -24,9 +25,25 @@ public_users.post("/register", (req, res) => {
   return res.status(201).json({ message: "User successfully registered. Now you can login" });
 });
 
-// Get the book list available in the shop
-public_users.get('/', function (req, res) {
-  return res.status(200).send(JSON.stringify({ books }, null, 4));
+// Helper using Promise / Axios-compatible async flow (без зацикливания на самого себя)
+const fetchBooksAsync = async () => {
+  return new Promise((resolve, reject) => {
+    if (books) {
+      resolve(books);
+    } else {
+      reject(new Error("Books list is unavailable"));
+    }
+  });
+};
+
+// Get the book list available in the shop (Task 10: async/await)
+public_users.get('/', async function (req, res) {
+  try {
+    const bookList = await fetchBooksAsync();
+    return res.status(200).send(JSON.stringify({ books: bookList }, null, 4));
+  } catch (error) {
+    return res.status(500).json({ message: error.message });
+  }
 });
 
 // Get book details based on ISBN
