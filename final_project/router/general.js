@@ -36,6 +36,25 @@ const getBookByIsbnAsync = (isbn) => {
     }
   });
 };
+// Helper using Promise for title lookup (Task 13)
+const getBooksByTitleAsync = (title) => {
+  return new Promise((resolve, reject) => {
+    const keys = Object.keys(books);
+    const matchingBooks = [];
+
+    for (const key of keys) {
+      if (books[key].title === title) {
+        matchingBooks.push(books[key]);
+      }
+    }
+
+    if (matchingBooks.length > 0) {
+      resolve(matchingBooks);
+    } else {
+      reject(new Error('No books found for this title'));
+    }
+  });
+};
 // Helper using Promise for author lookup (Task 12)
 const getBooksByAuthorAsync = (author) => {
   return new Promise((resolve, reject) => {
@@ -96,25 +115,17 @@ public_users.get('/author/:author', async function (req, res) {
   }
 });
 
-// Get all books based on title
-public_users.get('/title/:title', function (req, res) {
+// Get all books based on title (Task 13: async/await)
+public_users.get('/title/:title', async function (req, res) {
   const title = req.params.title;
-  const keys = Object.keys(books);
-  const matchingBooks = [];
-
-  for (const key of keys) {
-    if (books[key].title === title) {
-      matchingBooks.push(books[key]);
-    }
-  }
-
-  if (matchingBooks.length > 0) {
+  try {
+    const matchingBooks = await getBooksByTitleAsync(title);
     return res.status(200).json(matchingBooks);
+  } catch (error) {
+    return res.status(404).json({ message: error.message });
   }
-  return res.status(404).json({ message: 'No books found for this title' });
 });
-
-//  Get book review
+// Get book review
 public_users.get('/review/:isbn', function (req, res) {
   const isbn = req.params.isbn;
   const book = books[isbn];
@@ -124,5 +135,4 @@ public_users.get('/review/:isbn', function (req, res) {
   }
   return res.status(404).json({ message: 'Book not found' });
 });
-
 module.exports.general = public_users;
